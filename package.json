@@ -1,0 +1,19 @@
+{
+  "name": "voxelcut",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "npm run build && node tests/performance.mjs && node tests/check.mjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "lucide": "0.544.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.64.1"
+  }
+}

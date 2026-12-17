@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>VoxelCut · Minecraft 角色入场动画</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+        <path fill="#ff8938" d="M7 10 22 2l15 8-15 8z"/>
+        <path fill="#ff651a" d="m6 12 15 8v17L6 29v-4H1v-4h11v-3H4v-3h2z"/>
+        <path fill="#e7480d" fill-rule="evenodd" d="m23 20 15-8v17l-15 8zm5 2v7l6-7z"/>
+      </svg>
+      VoxelCut
+    </div>
+    <h1>Minecraft 角色入场动画</h1>
+    <div class="spacer"></div>
+    <div class="cut" role="group" aria-label="预览和导出模式">
+      <button id="rawMode" aria-pressed="true" title="按原始时间播放，无慢镜或变焦">原速<span>动作</span></button>
+      <button id="filmMode" aria-pressed="false" title="包含入场、慢镜特写和退场"><span>运镜</span>成片</button>
+    </div>
+    <button id="shortcuts" class="subtle" title="键盘快捷键" aria-label="键盘快捷键"><i data-lucide="keyboard"></i><span>快捷键</span></button>
+    <button class="primary" id="export"><i data-lucide="download"></i>导出动画</button>
+  </div>
+</header>
+<main>
+  <section class="editor panel" id="editor" aria-label="动画预览与时间轴">
+    <div class="screen" id="screen" data-bg="dark">
+      <div class="stage" id="stage">
+        <div class="grid-floor"></div>
+        <canvas id="view" width="1280" height="720" aria-label="3D 入场动画预览"></canvas>
+      </div>
+      <div class="hud">
+        <div class="title"><i data-lucide="clapperboard"></i><strong id="sceneName">低姿戒备</strong><span></span><small>16:9</small></div>
+        <div class="spacer"></div>
+        <div class="backs" role="group" aria-label="预览背景，不影响导出">
+          <button class="swatch" data-bg="dark" title="深色背景" aria-label="深色背景" aria-pressed="true"></button>
+          <button class="swatch" data-bg="light" title="浅色背景" aria-label="浅色背景" aria-pressed="false"></button>
+          <button class="swatch" data-bg="alpha" title="透明棋盘格" aria-label="透明棋盘格" aria-pressed="false"></button>
+        </div>
+        <button class="expand" id="full" title="全屏预览 (F)" aria-label="全屏预览"><i data-lucide="maximize"></i></button>
+      </div>
+      <div class="dragHint">松开以导入 PNG 皮肤</div>
+      <div id="loading">正在准备预览…</div>
+    </div>
+    <div class="controls">
+      <div class="transport">
+        <div class="readout"><strong id="elapsed">00:00.00</strong><span>/</span><span id="duration">00:04.00</span></div>
+        <div class="center">
+          <button id="prev" title="上一帧 (←)" aria-label="上一帧"><i data-lucide="step-back"></i></button>
+          <button id="play" aria-label="播放" title="播放或暂停 (空格)"><i data-lucide="play"></i></button>
+          <button id="next" title="下一帧 (→)" aria-label="下一帧"><i data-lucide="step-forward"></i></button>
+        </div>
+        <div class="modes">
+          <label class="speed"><span>1×</span><i data-lucide="chevron-down"></i>
+            <select id="speed" aria-label="预览倍速" title="预览倍速">
+              <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+            </select>
+          </label>
+          <button id="loop" aria-label="循环播放" aria-pressed="true" title="循环播放 (L)"><i data-lucide="repeat"></i></button>
+        </div>
+      </div>
+      <div class="timeline" id="timeline" aria-label="动画时间轴" role="slider" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" tabindex="0">
+        <div class="ruler" id="ruler"></div>
+        <div class="track" id="track">
+          <div><i data-lucide="move-right"></i>入场</div>
+          <div><i data-lucide="timer"></i><span id="phase">慢镜特写</span></div>
+          <div><i data-lucide="scan"></i>退场</div>
+        </div>
+        <div class="needle"></div>
+      </div>
+    </div>
+  </section>
+  <aside class="panel">
+    <section class="skin" aria-labelledby="skinTitle">
+      <h2 id="skinTitle"><i data-lucide="box"></i>角色皮肤</h2>
+      <div class="file">
+        <img id="avatar" alt="皮肤头像">
+        <div class="meta"><strong id="filename">Ember.png</strong><span id="dimensions">64 × 64 px</span></div>
+        <button id="restore" class="subtle" aria-label="恢复默认皮肤" title="恢复默认皮肤" hidden><i data-lucide="rotate-ccw"></i></button>
+        <button id="import" class="secondary" title="导入 Java 版 PNG 皮肤"><i data-lucide="upload"></i>导入皮肤</button>
+        <input id="upload" hidden type="file" accept="image/png,.png">
+      </div>
+      <div class="arms" role="group" aria-label="手臂类型">
+        <button data-arm="wide" aria-pressed="true"><svg viewBox="0 0 20 18"><path d="M2 3h4v12H2zm5 0h6v12H7zm7 0h4v12h-4z"/></svg>粗臂</button>
+        <button data-arm="slim" aria-pressed="false"><svg viewBox="0 0 20 18"><path d="M3 3h3v12H3zm4 0h6v12H7zm7 0h3v12h-3z"/></svg>细臂</button>
+      </div>
+    </section>
+    <section class="presets" aria-labelledby="presetTitle">
+      <div class="sectionHead">
+        <h2 id="presetTitle"><i data-lucide="layout-grid"></i>入场动画</h2>
+        <span id="space"></span>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+  </aside>
+</main>
+<dialog id="help">
+  <div class="dialogTitle"><h2>快捷键</h2><button class="close" aria-label="关闭"><i data-lucide="x"></i></button></div>
+  <dl>
+    <div><dt>播放 / 暂停</dt><dd><kbd>Space</kbd></dd></div>
+    <div><dt>上一帧 / 下一帧</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+    <div><dt>回到开头</dt><dd><kbd>Home</kbd></dd></div>
+    <div><dt>切换入场动画</dt><dd><kbd>1</kbd> – <kbd id="lastShortcut">7</kbd></dd></div>
+    <div><dt>循环播放</dt><dd><kbd>L</kbd></dd></div>
+    <div><dt>切换全屏</dt><dd><kbd>F</kbd></dd></div>
+    <div><dt>导出动画</dt><dd><kbd>E</kbd></dd></div>
+  </dl>
+</dialog>
+<dialog id="output">
+  <div class="dialogTitle"><h2>导出动画</h2><button class="close" aria-label="关闭"><i data-lucide="x"></i></button></div>
+  <div class="summary"><img id="currentThumb" alt=""><div><strong id="outName"></strong><p id="count"></p></div></div>
+  <fieldset id="settings">
+    <label>导出格式<select id="format"><option value="all">透明 PNG 序列 (.zip)</option><option value="single">当前帧 (.png)</option></select></label>
+    <label>分辨率<select id="resolution"><option value="1080">1920 × 1080</option><option value="720">1280 × 720</option><option value="540">960 × 540</option></select></label>
+    <label id="rateLabel">帧率<select id="rate"><option>24</option><option selected>30</option><option>60</option></select></label>
+  </fieldset>
+  <p class="hint" id="hint">包含透明通道。解压后按所选帧率将 PNG 序列导入剪辑软件。预览背景和倍速不影响导出。</p>
+  <div id="progress" hidden><progress max="1" value="0"></progress><span></span></div>
+  <p id="outError" role="alert"></p>
+  <div class="actions"><button class="secondary" id="cancel">取消</button><button class="primary" id="start"><i data-lucide="download"></i>开始导出</button></div>
+</dialog>
+<div id="notice" role="status" hidden></div>
+</body>
+<script>/*SCRIPT*/</script>
+</html>
